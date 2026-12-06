@@ -1,0 +1,16 @@
+{#- Gap-closure verdict table. Rendered by scripts/render_figures.py from trace/gaps.yaml.
+    Uses \cfull \chalf \cnone (the paper's or preamble_additions.tex) and an L{} column type. -#}
+\begin{table}[!tbp]
+\caption{Gap-closure verdicts by the rules of Section~\ref{sec:gap-closure}. Evidence columns: \cfull{} met,
+\chalf{} partly met, \cnone{} not met. Thr.: pre-specified numeric threshold met. Ext.: holds on external
+subjects. Pos.: positive control passed. Abl.: ablation reopened the gap. Asm.: assumption violations
+examined. Read the verdict column first, then the last column for what is missing.}\label{tab:gap-closure}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lL{{ '{' }}{{ w.claim }}\textwidth{{ '}' }}cccccL{{ '{' }}{{ w.verdict }}\textwidth{{ '}' }}L{{ '{' }}{{ w.evidence }}\textwidth{{ '}' }}@{}}
+\toprule
+Gap & Claim & Thr. & Ext. & Pos. & Abl. & Asm. & Verdict & Main evidence / what is missing \\
+\midrule
+{% for g in gaps %}{{ g.id }} & {{ g.claim }} & {{ g.thr }} & {{ g.ext }} & {{ g.pos }} & {{ g.abl }} & {{ g.asm }} & \textbf{{ '{' }}{{ g.verdict_label }}{{ '}' }} & {{ g.evidence }} \\
+{% endfor %}{{ bottomrule }}
+\end{tabular*}
+\end{table}

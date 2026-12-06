@@ -1,0 +1,17 @@
+{#- Taxonomy prediction scorecard. Rendered by scripts/render_figures.py from trace/predictions.yaml.
+    Predictions reconstructed after the results are labelled and counted separately. -#}
+\begin{table}[!tbp]
+\caption{Predictions derived from the taxonomy, scored against the results. Stated: \emph{yes} if the
+prediction is in the preregistration, \emph{recon.} if it was reconstructed from the taxonomy after the
+results. Of {{ n_total }} predictions, {{ n_stated }} were stated before the results ({{ n_stated_confirmed }} confirmed) and
+{{ n_recon }} are reconstructed ({{ n_recon_confirmed }} confirmed); reconstructed predictions are not evidence that the
+taxonomy predicts, only that it is consistent with the results.}\label{tab:predictions}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lL{{ '{' }}{{ w.text }}\textwidth{{ '}' }}L{{ '{' }}{{ w.derived }}\textwidth{{ '}' }}llL{{ '{' }}{{ w.evidence }}\textwidth{{ '}' }}@{}}
+\toprule
+ID & Prediction & Derived from & Stated & Outcome & Evidence \\
+\midrule
+{% for p in predictions %}{{ p.id }} & {{ p.text }} & {{ p.derived }} & {{ p.stated }} & {{ p.outcome }} & {{ p.evidence }} \\
+{% endfor %}{{ bottomrule }}
+\end{tabular*}
+\end{table}

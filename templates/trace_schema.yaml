@@ -1,0 +1,244 @@
+# GTRP trace schema. One YAML file per node type under <workspace>/trace/.
+# Conventions
+#   - Every node has `id` and `manuscript_loc` (label, "label, item X", or "L<line>").
+#   - The literal value MISSING marks a link or fact the paper does not establish.
+#     Never fill a link the paper does not make. check_trace.py counts MISSING values.
+#   - `inferred: true` marks a node or field read into an ambiguous text; add `reading:`.
+#   - Text fields are LaTeX source (they may be rendered into the manuscript).
+#   - Lists of IDs must reference IDs that exist in the named file.
+#   - Fields marked (judged) are filled by reading the paper; the others can often be
+#     seeded by build_trace.py init.
+# This file is the reference: check_trace.py validates required keys and ID links
+# against the FIELDS table it embeds, which mirrors this file.
+
+meta.yaml:                         # a mapping, not a list
+  title: "<paper title>"
+  approach: "<name of the proposed approach>"
+  tex: "<path to main .tex, relative to the workspace>"
+  bib: ["<path to .bib>"]
+  results: ["<paths to result JSON files that marker blocks are filled from>"]
+  approach_changes_substrate: true # does the approach also change the platform? (Stage 5 confound check)
+  sections:                        # labels used for location checks; MISSING if the paper has none
+    abstract: abstract
+    intro: sec:intro
+    gaps: sec:<gaps section>
+    approach: sec:<approach>
+    design: sec:<study design>
+    results: sec:<results>
+    discussion: sec:<discussion>
+    threats: sec:<threats>
+    conclusion: sec:<conclusion>
+  palette:                         # optional: map semantic colours to the paper's \definecolor names
+    closed: "<colour>"             # default Okabe-Ito if absent
+    partial: "<colour>"
+    not_closed: "<colour>"
+    leaf_classes: {"<control class>": "<colour>"}
+
+evidence.yaml:                     # a mapping
+  search:
+    strings_reported: true         # true | false | MISSING
+    sources: ["<database>"]
+    rerunnable: true               # raw exports or scripts available
+    manuscript_loc: "sec:<...>"
+  limitations:                     # truncations and access limits of the search (Stage 1)
+    - id: L1
+      text: "<what was cut and why>"
+      sliced_requery: false        # true | false | MISSING  (Stage 1.4)
+      disclosed_at: ["sec:threats"]
+  taxonomy:
+    applicable: true               # false when the paper builds no taxonomy (stage 2 checks are skipped)
+    raters: 1                      # number of independent human raters
+    llm_assisted: true
+    agreement: MISSING             # kappa/alpha value or marker name, or MISSING
+    agreement_proxy: "<e.g. keyword classifier agreement>"   # optional
+    holdout_test: MISSING          # path or description of a completeness test on unseen studies
+    codebook: "<path>"             # or MISSING
+    validation_kit: "<path>"       # optional
+    manuscript_loc: "sec:<...>"
+  self_rating:                     # the approach's own row in the gap table (Stages 4, 9)
+    table_label: "tab:<gaps>"
+    present: true
+    basis: by_design               # by_design | by_evidence | mixed | MISSING
+    states_basis: false            # does the table/caption say which?
+    manuscript_loc: "tab:<gaps>"
+
+taxonomy.yaml:                     # leaves (or the level drawn in the figure)
+  - id: T1
+    label: "<short label>"
+    parent: "<parent id or null>"
+    control_class: "<e.g. structural | semantic | residual>"
+    requirements: [R1]
+    targeted: true
+    in_figure: true                # draw in fig_traceability
+    manuscript_loc: "fig:<tree>"
+
+requirements.yaml:
+  - id: R1
+    statement: "<requirement>"
+    derived_from: [T1]
+    solution_independent: true     # (judged) true | false | MISSING
+    fixed_before_design: MISSING   # date or evidence path | false | MISSING
+    manuscript_loc: "sec:<...>, item R1"
+
+gaps.yaml:
+  - id: G1
+    statement: "<gap as written>"
+    falsifiable_form: "<what observation would show the gap does not exist>"   # or MISSING
+    kind: field_gap                # field_gap (a fact about prior work) | design_difference | knowledge_gap (an unstudied question)
+    requirements: [R1]
+    families_rated: ["<family>"]
+    rating_rubric: MISSING         # path or MISSING
+    rating_evidence: MISSING       # e.g. gaps/evidence.csv#G1, or MISSING
+    second_rater: MISSING          # name/role or false or MISSING
+    counterexample_search: MISSING # path to search log, or MISSING
+    status: targeted               # targeted | partially_targeted | not_targeted
+    disclosed_at: ["sec:threats"]  # where an untargeted or open gap is stated as a limitation
+    # (judged) Stage 9 inputs; see references/verdict_rules.md
+    evidence_conditions: {thr: no, ext: no, pos: no, abl: no, asm: no}   # yes | partial | no
+    flags: {untested: false, refuted: false, subset: false}
+    verdict: MISSING               # closed | closed_under_assumptions | partially_closed | not_closed | untested | not_targeted
+    verdict_parts: []              # optional [{part: "...", verdict: ...}]
+    missing: "<what is missing for Closed, LaTeX>"
+    confidence: MISSING            # high | medium | low
+    would_change_it: "<single most informative experiment or re-analysis>"
+    closure_text: ""               # optional LaTeX paragraph for %<<gap_closure_text>>
+    manuscript_loc: "sec:<...>, item G1"
+
+mechanisms.yaml:
+  - id: M1
+    label: "<mechanism>"
+    gaps: [G1]                     # [] if it closes no gap; then substrate must be true or it is a finding
+    properties: [P1]
+    substrate: false               # platform on which other mechanisms run (not itself a protection)
+    ablation: "<condition id>"     # condition that removes it, or MISSING, or not_ablated
+    ablation_reason: ""            # why not ablated, if not
+    predictions: [TP1]             # taxonomy predictions about removing it
+    manuscript_loc: "sec:<...>"
+
+properties.yaml:
+  - id: P1
+    statement: "<property>"
+    requirement: R1
+    mechanisms: [M1]
+    checked_by: "<audit, test, proof>"
+    manuscript_loc: "tab:<...>"
+
+assumptions.yaml:
+  - id: S1
+    statement: "<assumption>"
+    stated_in_paper: false         # true if the paper states it as an assumption
+    inferred: true
+    reading: "<where it is implicit>"
+    guarantees: [C1]               # claims that rest on it
+    violation_examined: MISSING    # experiment id that violates it, or MISSING
+    manuscript_loc: "L<line>"
+
+claims.yaml:
+  - id: C1
+    gap: G1                        # or null for claims not about a gap
+    text: "<claim, paraphrased>"
+    match: ["<regex that finds sentences stating this claim>"]
+    mechanisms: [M1]
+    properties: [P1]
+    epistemic_status: BY-CONSTRUCTION   # BY-CONSTRUCTION | PROVEN | MEASURED-CONFIRMATORY | MEASURED-EXPLORATORY | ARGUED
+    assumptions: [S1]              # or MISSING
+    hypotheses: [H1]
+    manuscript_locs: ["abstract", "sec:intro"]
+
+hypotheses.yaml:
+  - id: H1
+    rq: RQ1
+    text: "<hypothesis as preregistered>"
+    gaps: [G1]
+    mechanisms: [M1]               # optional; used for figure edges
+    preregistered: true            # or path
+    threshold: MISSING             # numeric threshold, or MISSING ("near zero" is not a threshold)
+    threshold_added_in_revision: false
+    refutation_condition: MISSING
+    primary_metric: ASR            # id in metrics.yaml
+    metric_validated_on_null_runs: false
+    positive_control: MISSING      # condition id where the stressor succeeded | failed | MISSING | not_applicable
+    ablation: [I2-x]               # ablation conditions that test it
+    subjects: [S_internal]         # ids in subjects.yaml
+    result_marker: rq1_text
+    outcome: supported             # supported | supported_with_qualification | partially_supported | refuted | untested
+    manuscript_loc: "sec:<design>, RQ1"
+
+predictions.yaml:                  # taxonomy-derived; may be reconstructed post hoc (mark it)
+  - id: TP1
+    text: "<prediction>"
+    derived_from: ["<leaf or control class>"]
+    mechanism: M1
+    stated_before_results: false   # true only if it is in the preregistration
+    outcome: confirmed             # confirmed | refuted | untested
+    evidence_marker: rq2_text
+    evidence: "RQ2"                # short LaTeX for the scorecard's evidence column
+
+metrics.yaml:
+  - id: ASR
+    name: "<name>"
+    definition: "<definition>"
+    primary: true
+    preregistered_primary: true
+    validated_on_null_runs: false
+    null_run_rate: MISSING         # marker/json key that reports it, or MISSING
+    oracle_floor: {"<subject id>": MISSING}   # marker/json key per subject set, or MISSING
+    defined_by_approach: false     # metric defined by the approach's own generator or model
+    emphasis_changed_post_hoc: false
+    manuscript_loc: "sec:<...>"
+
+experiments.yaml:
+  - id: E1
+    rq: [RQ1]
+    conditions: [B0]
+    subjects: [S_internal]
+    runs_marker: tab_runs
+    seeds: 1                       # seeds per cell in the confirmatory grid
+    repetitions: 1
+    seed_substudy: "<id or null>"
+    zero_event_handling: MISSING   # pre-specified method (exact bound, Firth, ...) or MISSING
+    zero_event_cells: []           # conditions with no events
+    substrate_only_condition: MISSING   # condition id with the platform but no protections, or MISSING
+    stressors:
+      - id: A6
+        positive_control: MISSING  # condition id where it succeeded | failed | MISSING
+        budget: "<budget>"
+        budget_calibrated: false
+    preregistered: true
+    exploratory: false
+    deviations: []                 # deviations from the preregistration, with dates
+    mentioned_at: []               # locations that mention it (needed when exploratory)
+    exploratory_labelled_at: []    # locations that label it exploratory
+    manuscript_loc: "sec:<...>"
+
+baselines.yaml:
+  - id: B1
+    family: "<family of tab:gaps>"
+    represents_gaps: [G1]
+    original: "<cite key>"
+    kind: reimplementation         # reimplementation | internal_variant (same code, other config) | control (no approach)
+    fidelity_check: MISSING        # how the reimplementation was checked against the original (reimplementations only)
+    information_parity: false      # same inputs as the approach?
+    parity_difference: "<what differs>"
+    difference_stated_at: ["sec:<design>"]
+    manuscript_loc: "tab:<conditions>"
+
+subjects.yaml:
+  - id: S_internal
+    label: "<subject set>"
+    kind: internal                 # internal | external | held_out
+    authored_by: authors           # authors | third_party
+    leaves: [T1]                   # taxonomy leaves it exercises
+    n: "<count or marker>"
+    manuscript_loc: "sec:<...>"
+
+dispositions.yaml:                 # written in Modes B/C; keyed by the stable finding key
+  "<check key>:<node id>":
+    status: open                   # open | resolved | disclosed | waived | planned
+    loc: "sec:<...>"               # where it is resolved or disclosed: a \label in the .tex, or "abstract"
+    change: CH-01
+    note: ""
+
+claim_waivers.yaml:                # sentences claim_strength.py should not flag, with a reason
+  - match: "<substring of the sentence>"
+    reason: "<why the wording is licensed>"

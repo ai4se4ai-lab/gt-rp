@@ -1,0 +1,46 @@
+{#- Traceability figure. Rendered by scripts/render_figures.py from trace/*.yaml.
+    Columns: taxonomy leaf -> requirement -> gap -> mechanism -> RQ/H -> verdict.
+    Dashed nodes/edges: links the study does not establish (MISSING or inferred).
+    Colours are semantic (gtrp*); preamble_additions.tex maps them to the paper's palette. -#}
+\begin{figure}[!tbp]
+\centering
+\resizebox{\textwidth}{!}{{ "{" }}%
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={font=\sffamily\fontsize{6.4}{7.4}\selectfont},
+  col/.style={draw, rounded corners=2pt, align=center, minimum height=5mm, inner sep=1.5pt, fill=white},
+  leaf/.style={col, minimum width={{ w.leaf }}mm, text width={{ w.leaf - 3 }}mm},
+  req/.style={col, minimum width={{ w.req }}mm, text width={{ w.req - 3 }}mm, fill=black!4},
+  gap/.style={col, minimum width=12mm, thick},
+  mech/.style={col, minimum width={{ w.mech }}mm, text width={{ w.mech - 3 }}mm, fill=black!10},
+  hyp/.style={col, minimum width=14mm},
+  missing/.style={dashed, draw=black!45, text=black!55},
+  ar/.style={-{Stealth[length=1.3mm]}, semithick, black!55},
+  vClosed/.style={col, fill=gtrpClosed, text=white, minimum width=21mm},
+  vAssume/.style={col, fill=gtrpClosed!45, minimum width=21mm},
+  vPartial/.style={col, fill=gtrpPartial!60, minimum width=21mm},
+  vUntested/.style={col, preaction={fill=white}, pattern=north east lines, pattern color=black!22, minimum width=21mm},
+  vNot/.style={col, fill=gtrpNot, text=white, minimum width=21mm},
+  vNotTarget/.style={col, missing, minimum width=21mm},
+  vMissing/.style={col, missing, minimum width=21mm},
+  hd/.style={font=\sffamily\bfseries\fontsize{6.6}{7.6}\selectfont, text=black!65, anchor=south}]
+\node[hd] at ({{ x.leaf }},{{ top }}) {Taxonomy};  \node[hd] at ({{ x.req }},{{ top }}) {Requirement};
+\node[hd] at ({{ x.gap }},{{ top }}) {Gap};        \node[hd] at ({{ x.mech }},{{ top }}) {Mechanism};
+\node[hd] at ({{ x.hyp }},{{ top }}) {RQ / H};     \node[hd] at ({{ x.verdict }},{{ top }}) {Verdict};
+{% for n in leaves %}\node[leaf{% if n.missing %}, missing{% endif %}, draw={{ n.colour }}, fill={{ n.colour }}!8] ({{ n.key }}) at ({{ x.leaf }},{{ n.y }}) {{ '{' }}{{ n.label }}{{ '}' }};
+{% endfor %}{% for n in requirements %}\node[req{% if n.missing %}, missing{% endif %}] ({{ n.key }}) at ({{ x.req }},{{ n.y }}) {{ '{' }}\textbf{{ '{' }}{{ n.id }}{{ '}' }} {{ n.label }}{{ '}' }};
+{% endfor %}{% for n in gaps %}\node[gap{% if n.missing %}, missing{% endif %}] ({{ n.key }}) at ({{ x.gap }},{{ n.y }}) {{ '{' }}\textbf{{ '{' }}{{ n.id }}{{ '}' }}{{ '}' }};
+{% endfor %}{% for n in mechanisms %}\node[mech{% if n.missing %}, missing{% endif %}] ({{ n.key }}) at ({{ x.mech }},{{ n.y }}) {{ '{' }}{{ n.label }}{{ '}' }};
+{% endfor %}{% for n in hypotheses %}\node[hyp{% if n.missing %}, missing{% endif %}] ({{ n.key }}) at ({{ x.hyp }},{{ n.y }}) {{ '{' }}{{ n.label }}{{ '}' }};
+{% endfor %}{% for g in gaps %}\node[{{ g.verdict_style }}] (v{{ g.key }}) at ({{ x.verdict }},{{ g.y }}) {{ '{' }}{{ g.verdict_label }}{{ '}' }};
+{% endfor %}\begin{scope}[on background layer]
+{% for e in edges %}\draw[ar{% if e.missing %}, dashed{% endif %}] ({{ e.src }}.east) .. controls +(0.6,0) and +(-0.6,0) .. ({{ e.dst }}.west);
+{% endfor %}{% for g in gaps %}\draw[ar, densely dotted, black!25] ({{ g.key }}.east) .. controls +({{ x.verdict_ctrl }},0) and +(-0.6,0) .. (v{{ g.key }}.west);
+{% endfor %}\end{scope}
+\end{tikzpicture}}
+\caption{Traceability from {{ leaf_noun }} to gap-closure verdicts. Read each gap's row left to right: the
+requirements it refines, the mechanisms that address it, the research questions that test them and the
+verdict of Table~\ref{tab:gap-closure}. Dashed nodes and edges are links the study does not establish.
+Verdict: dark fill closed, light fill closed under assumptions, mid fill partially closed, hatched
+untested, dark contrasting fill not closed, dashed outline not targeted{% if '(split)' in (gaps | map(attribute='verdict_label') | join(' ')) %}; (split): the gap's parts have different verdicts, shown by its weakest part (Table~\ref{tab:gap-closure} lists them){% endif %}.}
+\label{fig:traceability}
+\end{figure}
